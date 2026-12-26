@@ -8,7 +8,7 @@ final class CaptureDetailViewController: UIViewController {
 
     private let scrollView = UIScrollView()
     private let contentStack = UIStackView()
-    private let segmentedControl = UISegmentedControl(items: ["Overview", "Request", "Response"])
+    private let segmentedControl = UISegmentedControl(items: ["概览", "请求", "响应"])
 
     private let overviewContainer = UIStackView()
     private let requestContainer = UIStackView()
@@ -81,43 +81,43 @@ final class CaptureDetailViewController: UIViewController {
         let isFav = store.isFavorite(capture)
         favoriteBarItem?.image = UIImage(systemName: isFav ? "star.fill" : "star")
         favoriteBarItem?.tintColor = isFav ? .systemOrange : nil
-        favoriteBarItem?.accessibilityLabel = isFav ? "Remove from Favorites" : "Add to Favorites"
+        favoriteBarItem?.accessibilityLabel = isFav ? "取消收藏" : "加入收藏"
         moreBarItem?.menu = makeMoreMenu()
-        favoriteActionRowButton?.setTitle(isFav ? "Remove from Favorites" : "Add to Favorites", for: .normal)
+        favoriteActionRowButton?.setTitle(isFav ? "取消收藏" : "加入收藏", for: .normal)
     }
 
     private func makeMoreMenu() -> UIMenu {
         let isFav = store.isFavorite(capture)
-        let favAction = UIAction(title: isFav ? "Remove from Favorites" : "Add to Favorites") { [weak self] _ in
+        let favAction = UIAction(title: isFav ? "取消收藏" : "加入收藏") { [weak self] _ in
             self?.toggleFavorite()
         }
 
         var copyActions: [UIAction] = [
-            UIAction(title: "Copy URL") { [weak self] _ in
+            UIAction(title: "复制 URL") { [weak self] _ in
                 guard let self else { return }
-                self.toast.copy(self.capture.fullURL, label: "Copied URL")
+                self.toast.copy(self.capture.fullURL, label: "已复制 URL")
             },
-            UIAction(title: "Copy as cURL") { [weak self] _ in
+            UIAction(title: "复制为 cURL") { [weak self] _ in
                 guard let self else { return }
-                self.toast.copy(self.capture.cURLCommand, label: "Copied cURL")
+                self.toast.copy(self.capture.cURLCommand, label: "已复制 cURL")
             },
         ]
         if !capture.respPreview.isEmpty {
-            copyActions.append(UIAction(title: "Copy Response Body") { [weak self] _ in
+            copyActions.append(UIAction(title: "复制响应体") { [weak self] _ in
                 guard let self else { return }
-                self.toast.copy(self.capture.respPreview, label: "Copied Response Body")
+                self.toast.copy(self.capture.respPreview, label: "已复制响应体")
             })
         }
         if !capture.reqPreview.isEmpty {
-            copyActions.append(UIAction(title: "Copy Request Body") { [weak self] _ in
+            copyActions.append(UIAction(title: "复制请求体") { [weak self] _ in
                 guard let self else { return }
-                self.toast.copy(self.capture.reqPreview, label: "Copied Request Body")
+                self.toast.copy(self.capture.reqPreview, label: "已复制请求体")
             })
         }
 
-        let reportAction = UIAction(title: "Copy Full Report") { [weak self] _ in
+        let reportAction = UIAction(title: "复制完整报告") { [weak self] _ in
             guard let self else { return }
-            self.toast.copy(self.capture.detailText, label: "Copied Full Report")
+            self.toast.copy(self.capture.detailText, label: "已复制完整报告")
         }
 
         return UIMenu(children: [
@@ -130,7 +130,7 @@ final class CaptureDetailViewController: UIViewController {
     @objc private func toggleFavorite() {
         let added = store.toggleFavorite(capture)
         refreshFavoriteUI()
-        toast.show(added ? "Added to Favorites" : "Removed from Favorites")
+        toast.show(added ? "已加入收藏" : "已取消收藏")
     }
 
     @objc private func shareCapture(_ sender: UIBarButtonItem) {
@@ -156,6 +156,10 @@ final class CaptureDetailViewController: UIViewController {
             container.spacing = 14
         }
 
+        let contentLeading = contentStack.leadingAnchor.constraint(equalTo: scrollView.frameLayoutGuide.leadingAnchor, constant: 16)
+        contentLeading.priority = UILayoutPriority(999)
+        let contentTrailing = contentStack.trailingAnchor.constraint(equalTo: scrollView.frameLayoutGuide.trailingAnchor, constant: -16)
+        contentTrailing.priority = UILayoutPriority(999)
         NSLayoutConstraint.activate([
             scrollView.topAnchor.constraint(equalTo: view.topAnchor),
             scrollView.bottomAnchor.constraint(equalTo: view.bottomAnchor),
@@ -164,8 +168,11 @@ final class CaptureDetailViewController: UIViewController {
 
             contentStack.topAnchor.constraint(equalTo: scrollView.contentLayoutGuide.topAnchor, constant: 10),
             contentStack.bottomAnchor.constraint(equalTo: scrollView.contentLayoutGuide.bottomAnchor, constant: -28),
-            contentStack.leadingAnchor.constraint(equalTo: scrollView.frameLayoutGuide.leadingAnchor, constant: 16),
-            contentStack.trailingAnchor.constraint(equalTo: scrollView.frameLayoutGuide.trailingAnchor, constant: -16),
+            contentLeading,
+            contentTrailing,
+            // iPad 横屏：内容列最宽 760pt 居中
+            contentStack.centerXAnchor.constraint(equalTo: scrollView.frameLayoutGuide.centerXAnchor),
+            contentStack.widthAnchor.constraint(lessThanOrEqualToConstant: 760),
         ])
     }
 
@@ -237,14 +244,14 @@ final class CaptureDetailViewController: UIViewController {
         urlButton.titleLabel?.lineBreakMode = .byCharWrapping
         urlButton.addAction(UIAction { [weak self] _ in
             guard let self else { return }
-            self.toast.copy(self.capture.fullURL, label: "Copied URL")
+            self.toast.copy(self.capture.fullURL, label: "已复制 URL")
         }, for: .touchUpInside)
         stack.addArrangedSubview(urlButton)
 
         let metricsRow = UIStackView(arrangedSubviews: [
-            makeMetricCell(label: "Duration", value: capture.formattedDuration),
-            makeMetricCell(label: "Request", value: capture.formattedReqSize),
-            makeMetricCell(label: "Response", value: capture.formattedRespSize),
+            makeMetricCell(label: "耗时", value: capture.formattedDuration),
+            makeMetricCell(label: "请求", value: capture.formattedReqSize),
+            makeMetricCell(label: "响应", value: capture.formattedRespSize),
         ])
         metricsRow.axis = .horizontal
         metricsRow.distribution = .fillEqually
@@ -316,15 +323,15 @@ final class CaptureDetailViewController: UIViewController {
 
     private func buildOverviewSection() {
         var rows: [(String, String)] = [
-            ("Method", capture.method),
-            ("Status", capture.statusLabel),
-            ("Scheme", capture.scheme.uppercased()),
-            ("Host", capture.host),
-            ("Path", capture.path.isEmpty ? "/" : capture.path),
-            ("Timestamp", capture.detailedTime),
-            ("Duration", capture.formattedDuration),
-            ("Request Size", "\(capture.formattedReqSize) (\(capture.reqSize) B)"),
-            ("Response Size", "\(capture.formattedRespSize) (\(capture.respSize) B)"),
+            ("方法", capture.method),
+            ("状态", capture.statusLabel),
+            ("协议", capture.scheme.uppercased()),
+            ("主机", capture.host),
+            ("路径", capture.path.isEmpty ? "/" : capture.path),
+            ("时间", capture.detailedTime),
+            ("耗时", capture.formattedDuration),
+            ("请求大小", "\(capture.formattedReqSize) (\(capture.reqSize) B)"),
+            ("响应大小", "\(capture.formattedRespSize) (\(capture.respSize) B)"),
         ]
         if let ct = capture.responseContentType {
             rows.append(("Content-Type", ct))
@@ -338,37 +345,37 @@ final class CaptureDetailViewController: UIViewController {
                 generalStack.addArrangedSubview(makeInsetDivider())
             }
         }
-        overviewContainer.addArrangedSubview(makeTitledCard(title: "GENERAL", content: generalStack))
+        overviewContainer.addArrangedSubview(makeTitledCard(title: "基本信息", content: generalStack))
 
         let actionsStack = UIStackView()
         actionsStack.axis = .vertical
-        let favBtn = makeActionRow(title: store.isFavorite(capture) ? "Remove from Favorites" : "Add to Favorites") { [weak self] in
+        let favBtn = makeActionRow(title: store.isFavorite(capture) ? "取消收藏" : "加入收藏") { [weak self] in
             self?.toggleFavorite()
         }
         favoriteActionRowButton = favBtn
         actionsStack.addArrangedSubview(favBtn)
         actionsStack.addArrangedSubview(makeInsetDivider())
-        actionsStack.addArrangedSubview(makeActionRow(title: "Copy URL") { [weak self] in
+        actionsStack.addArrangedSubview(makeActionRow(title: "复制 URL") { [weak self] in
             guard let self else { return }
-            self.toast.copy(self.capture.fullURL, label: "Copied URL")
+            self.toast.copy(self.capture.fullURL, label: "已复制 URL")
         })
         actionsStack.addArrangedSubview(makeInsetDivider())
-        actionsStack.addArrangedSubview(makeActionRow(title: "Copy as cURL") { [weak self] in
+        actionsStack.addArrangedSubview(makeActionRow(title: "复制为 cURL") { [weak self] in
             guard let self else { return }
-            self.toast.copy(self.capture.cURLCommand, label: "Copied cURL")
+            self.toast.copy(self.capture.cURLCommand, label: "已复制 cURL")
         })
         actionsStack.addArrangedSubview(makeInsetDivider())
-        actionsStack.addArrangedSubview(makeActionRow(title: "Copy Full Report") { [weak self] in
+        actionsStack.addArrangedSubview(makeActionRow(title: "复制完整报告") { [weak self] in
             guard let self else { return }
-            self.toast.copy(self.capture.detailText, label: "Copied Full Report")
+            self.toast.copy(self.capture.detailText, label: "已复制完整报告")
         })
-        overviewContainer.addArrangedSubview(makeTitledCard(title: "ACTIONS", content: actionsStack))
+        overviewContainer.addArrangedSubview(makeTitledCard(title: "操作", content: actionsStack))
     }
 
     private func makeKeyValueRow(key: String, value: String) -> UIView {
         let button = UIButton(type: .system)
         button.addAction(UIAction { [weak self] _ in
-            self?.toast.copy(value, label: "Copied \(key)")
+            self?.toast.copy(value, label: "已复制 \(key)")
         }, for: .touchUpInside)
 
         let keyLabel = UILabel()
@@ -419,12 +426,12 @@ final class CaptureDetailViewController: UIViewController {
 
     private func buildRequestSection() {
         let headersCard = HeadersCardView(
-            title: "HEADERS",
+            title: "请求头",
             headers: capture.sortedReqHeaders,
             onCopy: { [weak self] text, label in self?.toast.copy(text, label: label) }
         )
         let bodyCard = BodyPreviewCardView(
-            title: "BODY",
+            title: "请求体",
             rawBody: capture.reqPreview,
             byteCount: capture.reqSize,
             onCopy: { [weak self] text, label in self?.toast.copy(text, label: label) }
@@ -435,13 +442,13 @@ final class CaptureDetailViewController: UIViewController {
 
     private func buildResponseSection() {
         let bodyCard = BodyPreviewCardView(
-            title: "BODY",
+            title: "响应体",
             rawBody: capture.respPreview,
             byteCount: capture.respSize,
             onCopy: { [weak self] text, label in self?.toast.copy(text, label: label) }
         )
         let headersCard = HeadersCardView(
-            title: "HEADERS",
+            title: "响应头",
             headers: capture.sortedRespHeaders,
             onCopy: { [weak self] text, label in self?.toast.copy(text, label: label) }
         )
@@ -578,12 +585,12 @@ private final class HeadersCardView: UIView {
 
         if !headers.isEmpty {
             let copyBtn = UIButton(type: .system)
-            copyBtn.setTitle("Copy", for: .normal)
+            copyBtn.setTitle("复制", for: .normal)
             copyBtn.titleLabel?.font = .systemFont(ofSize: 12.5, weight: .medium)
             copyBtn.addAction(UIAction { [weak self] _ in
                 guard let self else { return }
                 let all = self.headers.map { "\($0.key): \($0.value)" }.joined(separator: "\n")
-                self.onCopy(all, "Copied Headers")
+                self.onCopy(all, "已复制标头")
             }, for: .touchUpInside)
             headerBar.addArrangedSubview(copyBtn)
         }
@@ -594,7 +601,7 @@ private final class HeadersCardView: UIView {
         bodyStack.axis = .vertical
         if headers.isEmpty {
             let empty = UILabel()
-            empty.text = "No headers captured"
+            empty.text = "没有捕获到标头"
             empty.font = .preferredFont(forTextStyle: .subheadline)
             empty.textColor = .tertiaryLabel
             empty.textAlignment = .center
@@ -648,7 +655,7 @@ private final class HeadersCardView: UIView {
     private func makeHeaderRow(key: String, value: String) -> UIView {
         let button = UIButton(type: .system)
         button.addAction(UIAction { [weak self] _ in
-            self?.onCopy("\(key): \(value)", "Copied \(key)")
+            self?.onCopy("\(key): \(value)", "已复制 \(key)")
         }, for: .touchUpInside)
 
         let kLabel = UILabel()
@@ -772,11 +779,11 @@ private final class BodyPreviewCardView: UIView {
             headerBar.addArrangedSubview(wrapBtn)
 
             let copyBtn = UIButton(type: .system)
-            copyBtn.setTitle("Copy", for: .normal)
+            copyBtn.setTitle("复制", for: .normal)
             copyBtn.titleLabel?.font = .systemFont(ofSize: 12.5, weight: .medium)
             copyBtn.addAction(UIAction { [weak self] _ in
                 guard let self else { return }
-                self.onCopy(self.displayedText, "Copied Body")
+                self.onCopy(self.displayedText, "已复制正文")
             }, for: .touchUpInside)
             headerBar.addArrangedSubview(copyBtn)
         }
@@ -791,7 +798,7 @@ private final class BodyPreviewCardView: UIView {
 
         if rawBody.isEmpty {
             let empty = UILabel()
-            empty.text = byteCount > 0 ? "Body not captured" : "Empty body"
+            empty.text = byteCount > 0 ? "未捕获到正文" : "正文为空"
             empty.font = .preferredFont(forTextStyle: .subheadline)
             empty.textColor = .tertiaryLabel
             empty.textAlignment = .center
@@ -811,7 +818,7 @@ private final class BodyPreviewCardView: UIView {
 
             if Capture.isBinaryPreview(rawBody) {
                 let binLabel = UILabel()
-                binLabel.text = "Binary payload (Base64 preview)"
+                binLabel.text = "二进制内容（Base64 预览）"
                 binLabel.font = .preferredFont(forTextStyle: .caption1)
                 binLabel.textColor = .secondaryLabel
                 contentStack.addArrangedSubview(binLabel)
@@ -875,8 +882,8 @@ private final class BodyPreviewCardView: UIView {
     }
 
     private func refreshCodeDisplay() {
-        prettyButton?.setTitle(prettyMode ? "Pretty" : "Raw", for: .normal)
-        wrapButton?.setTitle(wrapLines ? "Wrap" : "No Wrap", for: .normal)
+        prettyButton?.setTitle(prettyMode ? "美化" : "原始", for: .normal)
+        wrapButton?.setTitle(wrapLines ? "换行" : "不换行", for: .normal)
 
         let attributed: NSAttributedString
         if prettyMode, let pretty = prettyJSONText {

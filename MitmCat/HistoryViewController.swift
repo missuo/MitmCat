@@ -10,7 +10,7 @@ final class HistoryViewController: UIViewController {
 
     private let store: CaptureStore
     private let tableView = UITableView(frame: .zero, style: .insetGrouped)
-    private let segmentedControl = UISegmentedControl(items: ["Sessions (0)", "Favorites (0)"])
+    private let segmentedControl = UISegmentedControl(items: ["会话 (0)", "收藏 (0)"])
     private var moreBarItem: UIBarButtonItem?
     private lazy var toast = ToastPresenter(hostView: view)
     private var cancellables: Set<AnyCancellable> = []
@@ -30,7 +30,7 @@ final class HistoryViewController: UIViewController {
 
     override func viewDidLoad() {
         super.viewDidLoad()
-        title = "History"
+        title = "历史"
         navigationItem.largeTitleDisplayMode = .never
         view.backgroundColor = .systemGroupedBackground
 
@@ -55,11 +55,18 @@ final class HistoryViewController: UIViewController {
         tableView.register(EmptyStateCell.self, forCellReuseIdentifier: EmptyStateCell.reuseIdentifier)
 
         view.addSubview(tableView)
+        let tableLeading = tableView.leadingAnchor.constraint(equalTo: view.leadingAnchor)
+        tableLeading.priority = UILayoutPriority(999)
+        let tableTrailing = tableView.trailingAnchor.constraint(equalTo: view.trailingAnchor)
+        tableTrailing.priority = UILayoutPriority(999)
         NSLayoutConstraint.activate([
             tableView.topAnchor.constraint(equalTo: view.topAnchor),
             tableView.bottomAnchor.constraint(equalTo: view.bottomAnchor),
-            tableView.leadingAnchor.constraint(equalTo: view.leadingAnchor),
-            tableView.trailingAnchor.constraint(equalTo: view.trailingAnchor),
+            tableLeading,
+            tableTrailing,
+            // iPad 横屏：内容列最宽 760pt 居中
+            tableView.centerXAnchor.constraint(equalTo: view.centerXAnchor),
+            tableView.widthAnchor.constraint(lessThanOrEqualToConstant: 760),
         ])
 
         store.objectWillChange
@@ -73,8 +80,8 @@ final class HistoryViewController: UIViewController {
     }
 
     private func refreshUI() {
-        segmentedControl.setTitle("Sessions (\(store.sessions.count))", forSegmentAt: 0)
-        segmentedControl.setTitle("Favorites (\(store.favorites.count))", forSegmentAt: 1)
+        segmentedControl.setTitle("会话 (\(store.sessions.count))", forSegmentAt: 0)
+        segmentedControl.setTitle("收藏 (\(store.favorites.count))", forSegmentAt: 1)
         moreBarItem?.menu = makeMoreMenu()
         tableView.reloadData()
     }
@@ -85,7 +92,7 @@ final class HistoryViewController: UIViewController {
     }
 
     private func makeMoreMenu() -> UIMenu {
-        let logsAction = UIAction(title: "Proxy Logs") { [weak self] _ in
+        let logsAction = UIAction(title: "代理日志") { [weak self] _ in
             guard let self else { return }
             let logsVC = ProxyLogViewController(store: self.store)
             let nav = UINavigationController(rootViewController: logsVC)
@@ -95,14 +102,14 @@ final class HistoryViewController: UIViewController {
         let clearAction: UIAction
         if selectedSegment == .sessions {
             clearAction = UIAction(
-                title: "Clear All Sessions",
+                title: "清空所有会话",
                 attributes: store.sessions.isEmpty ? [.destructive, .disabled] : [.destructive]
             ) { [weak self] _ in
                 self?.confirmClearSessions()
             }
         } else {
             clearAction = UIAction(
-                title: "Clear All Favorites",
+                title: "清空所有收藏",
                 attributes: store.favorites.isEmpty ? [.destructive, .disabled] : [.destructive]
             ) { [weak self] _ in
                 self?.confirmClearFavorites()
@@ -116,23 +123,23 @@ final class HistoryViewController: UIViewController {
     }
 
     private func confirmClearSessions() {
-        let alert = UIAlertController(title: "Clear all capture sessions?", message: nil, preferredStyle: .actionSheet)
-        alert.addAction(UIAlertAction(title: "Clear \(store.sessions.count) Sessions", style: .destructive) { [weak self] _ in
+        let alert = UIAlertController(title: "清空所有捕获会话？", message: nil, preferredStyle: .actionSheet)
+        alert.addAction(UIAlertAction(title: "清空 \(store.sessions.count) 个会话", style: .destructive) { [weak self] _ in
             Task { @MainActor in
                 await self?.store.clearAllSessions()
             }
         })
-        alert.addAction(UIAlertAction(title: "Cancel", style: .cancel))
+        alert.addAction(UIAlertAction(title: "取消", style: .cancel))
         alert.popoverPresentationController?.barButtonItem = moreBarItem
         present(alert, animated: true)
     }
 
     private func confirmClearFavorites() {
-        let alert = UIAlertController(title: "Clear all favorite requests?", message: nil, preferredStyle: .actionSheet)
-        alert.addAction(UIAlertAction(title: "Clear \(store.favorites.count) Favorites", style: .destructive) { [weak self] _ in
+        let alert = UIAlertController(title: "清空所有收藏请求？", message: nil, preferredStyle: .actionSheet)
+        alert.addAction(UIAlertAction(title: "清空 \(store.favorites.count) 条收藏", style: .destructive) { [weak self] _ in
             self?.store.clearAllFavorites()
         })
-        alert.addAction(UIAlertAction(title: "Cancel", style: .cancel))
+        alert.addAction(UIAlertAction(title: "取消", style: .cancel))
         alert.popoverPresentationController?.barButtonItem = moreBarItem
         present(alert, animated: true)
     }
@@ -157,9 +164,9 @@ extension HistoryViewController: UITableViewDataSource, UITableViewDelegate {
         guard section == 1 else { return nil }
         switch selectedSegment {
         case .sessions:
-            return store.sessions.isEmpty ? nil : "Swipe left on a session to delete it."
+            return store.sessions.isEmpty ? nil : "向左滑动可删除会话。"
         case .favorites:
-            return store.favorites.isEmpty ? nil : "Swipe left on a request to remove it from Favorites."
+            return store.favorites.isEmpty ? nil : "向左滑动可将请求移出收藏。"
         }
     }
 
@@ -183,8 +190,8 @@ extension HistoryViewController: UITableViewDataSource, UITableViewDelegate {
             if store.sessions.isEmpty {
                 let cell = tableView.dequeueReusableCell(withIdentifier: EmptyStateCell.reuseIdentifier, for: indexPath) as! EmptyStateCell
                 cell.configure(
-                    title: "No Sessions Yet",
-                    message: "Each capture session is automatically saved with its exact date and time.",
+                    title: "暂无会话",
+                    message: "每次捕获会话都会连同精确的日期时间自动保存。",
                     showReset: false
                 )
                 return cell
@@ -198,8 +205,8 @@ extension HistoryViewController: UITableViewDataSource, UITableViewDelegate {
             if store.favorites.isEmpty {
                 let cell = tableView.dequeueReusableCell(withIdentifier: EmptyStateCell.reuseIdentifier, for: indexPath) as! EmptyStateCell
                 cell.configure(
-                    title: "No Favorites Yet",
-                    message: "Star any request from the list or detail screen to save it here.",
+                    title: "暂无收藏",
+                    message: "在列表或详情页给请求点星标，即可收藏到这里。",
                     showReset: false
                 )
                 return cell
@@ -260,14 +267,14 @@ extension HistoryViewController: UITableViewDataSource, UITableViewDelegate {
         let item = store.favorites[indexPath.row]
         return UIContextMenuConfiguration(identifier: nil, previewProvider: nil) { [weak self] _ in
             guard let self else { return nil }
-            let remove = UIAction(title: "Remove from Favorites", attributes: .destructive) { _ in
+            let remove = UIAction(title: "取消收藏", attributes: .destructive) { _ in
                 self.store.removeFavorite(item)
             }
-            let copyURL = UIAction(title: "Copy URL") { _ in
-                self.toast.copy(item.capture.fullURL, label: "Copied URL")
+            let copyURL = UIAction(title: "复制 URL") { _ in
+                self.toast.copy(item.capture.fullURL, label: "已复制 URL")
             }
-            let copyCURL = UIAction(title: "Copy as cURL") { _ in
-                self.toast.copy(item.capture.cURLCommand, label: "Copied cURL")
+            let copyCURL = UIAction(title: "复制为 cURL") { _ in
+                self.toast.copy(item.capture.cURLCommand, label: "已复制 cURL")
             }
             return UIMenu(children: [
                 UIMenu(options: .displayInline, children: [remove]),
@@ -316,7 +323,7 @@ final class SessionDetailViewController: UIViewController {
 
     override func viewDidLoad() {
         super.viewDidLoad()
-        title = session?.formattedCompactDateTime ?? "Session"
+        title = session?.formattedCompactDateTime ?? "会话"
         navigationItem.largeTitleDisplayMode = .never
         view.backgroundColor = .systemGroupedBackground
 
@@ -327,13 +334,14 @@ final class SessionDetailViewController: UIViewController {
             action: #selector(confirmDeleteSession)
         )
         deleteItem.tintColor = .systemRed
-        deleteItem.accessibilityLabel = "Delete session"
+        deleteItem.accessibilityLabel = "删除会话"
         navigationItem.rightBarButtonItem = deleteItem
 
         searchController.searchResultsUpdater = self
         searchController.obscuresBackgroundDuringPresentation = false
-        searchController.searchBar.placeholder = "Filter session requests"
+        searchController.searchBar.placeholder = "筛选会话中的请求"
         navigationItem.searchController = searchController
+        navigationItem.preferredSearchBarPlacement = .stacked
         definesPresentationContext = true
 
         tableView.translatesAutoresizingMaskIntoConstraints = false
@@ -346,11 +354,18 @@ final class SessionDetailViewController: UIViewController {
         tableView.register(EmptyStateCell.self, forCellReuseIdentifier: EmptyStateCell.reuseIdentifier)
 
         view.addSubview(tableView)
+        let tableLeading = tableView.leadingAnchor.constraint(equalTo: view.leadingAnchor)
+        tableLeading.priority = UILayoutPriority(999)
+        let tableTrailing = tableView.trailingAnchor.constraint(equalTo: view.trailingAnchor)
+        tableTrailing.priority = UILayoutPriority(999)
         NSLayoutConstraint.activate([
             tableView.topAnchor.constraint(equalTo: view.topAnchor),
             tableView.bottomAnchor.constraint(equalTo: view.bottomAnchor),
-            tableView.leadingAnchor.constraint(equalTo: view.leadingAnchor),
-            tableView.trailingAnchor.constraint(equalTo: view.trailingAnchor),
+            tableLeading,
+            tableTrailing,
+            // iPad 横屏：内容列最宽 760pt 居中
+            tableView.centerXAnchor.constraint(equalTo: view.centerXAnchor),
+            tableView.widthAnchor.constraint(lessThanOrEqualToConstant: 760),
         ])
 
         store.objectWillChange
@@ -363,14 +378,14 @@ final class SessionDetailViewController: UIViewController {
 
     @objc private func confirmDeleteSession(_ sender: UIBarButtonItem) {
         guard let session else { return }
-        let alert = UIAlertController(title: "Delete this capture session?", message: nil, preferredStyle: .actionSheet)
-        alert.addAction(UIAlertAction(title: "Delete Session", style: .destructive) { [weak self] _ in
+        let alert = UIAlertController(title: "删除此捕获会话？", message: nil, preferredStyle: .actionSheet)
+        alert.addAction(UIAlertAction(title: "删除会话", style: .destructive) { [weak self] _ in
             Task { @MainActor in
                 await self?.store.deleteSession(session)
                 self?.navigationController?.popViewController(animated: true)
             }
         })
-        alert.addAction(UIAlertAction(title: "Cancel", style: .cancel))
+        alert.addAction(UIAlertAction(title: "取消", style: .cancel))
         alert.popoverPresentationController?.barButtonItem = sender
         present(alert, animated: true)
     }
@@ -410,7 +425,7 @@ extension SessionDetailViewController: UITableViewDataSource, UITableViewDelegat
         guard section == 1, let session else { return nil }
         let container = UIView()
         let left = UILabel()
-        left.text = "TRAFFIC"
+        left.text = "流量"
         left.font = .preferredFont(forTextStyle: .footnote)
         left.textColor = .secondaryLabel
         left.translatesAutoresizingMaskIntoConstraints = false
@@ -453,8 +468,8 @@ extension SessionDetailViewController: UITableViewDataSource, UITableViewDelegat
             let cell = tableView.dequeueReusableCell(withIdentifier: EmptyStateCell.reuseIdentifier, for: indexPath) as! EmptyStateCell
             let isEmptySession = session?.captures.isEmpty ?? true
             cell.configure(
-                title: isEmptySession ? "No Requests" : "No Matching Requests",
-                message: isEmptySession ? "No requests recorded in this session." : "Try a different search query or filter.",
+                title: isEmptySession ? "没有请求" : "没有匹配的请求",
+                message: isEmptySession ? "本次会话没有记录到请求。" : "换个关键词或筛选条件试试。",
                 showReset: !isEmptySession
             )
             cell.onResetFilters = { [weak self] in
@@ -486,13 +501,13 @@ extension SessionDetailViewController: UITableViewDataSource, UITableViewDelegat
         guard indexPath.section == 1, filteredCaptures.indices.contains(indexPath.row) else { return nil }
         let capture = filteredCaptures[indexPath.row]
         let isFav = store.isFavorite(capture)
-        let action = UIContextualAction(style: .normal, title: isFav ? "Unfavorite" : "Favorite") { [weak self] _, _, completion in
+        let action = UIContextualAction(style: .normal, title: isFav ? "取消收藏" : "收藏") { [weak self] _, _, completion in
             guard let self else {
                 completion(false)
                 return
             }
             let added = self.store.toggleFavorite(capture)
-            self.toast.show(added ? "Added to Favorites" : "Removed from Favorites")
+            self.toast.show(added ? "已加入收藏" : "已取消收藏")
             completion(true)
         }
         action.image = UIImage(systemName: isFav ? "star.slash" : "star.fill")
@@ -510,15 +525,15 @@ extension SessionDetailViewController: UITableViewDataSource, UITableViewDelegat
         return UIContextMenuConfiguration(identifier: nil, previewProvider: nil) { [weak self] _ in
             guard let self else { return nil }
             let isFav = self.store.isFavorite(capture)
-            let favAction = UIAction(title: isFav ? "Remove from Favorites" : "Add to Favorites") { _ in
+            let favAction = UIAction(title: isFav ? "取消收藏" : "加入收藏") { _ in
                 let added = self.store.toggleFavorite(capture)
-                self.toast.show(added ? "Added to Favorites" : "Removed from Favorites")
+                self.toast.show(added ? "已加入收藏" : "已取消收藏")
             }
-            let copyURL = UIAction(title: "Copy URL") { _ in
-                self.toast.copy(capture.fullURL, label: "Copied URL")
+            let copyURL = UIAction(title: "复制 URL") { _ in
+                self.toast.copy(capture.fullURL, label: "已复制 URL")
             }
-            let copyCURL = UIAction(title: "Copy as cURL") { _ in
-                self.toast.copy(capture.cURLCommand, label: "Copied cURL")
+            let copyCURL = UIAction(title: "复制为 cURL") { _ in
+                self.toast.copy(capture.cURLCommand, label: "已复制 cURL")
             }
             return UIMenu(children: [
                 UIMenu(options: .displayInline, children: [favAction]),
@@ -623,9 +638,8 @@ private final class SessionTableViewCell: UITableViewCell {
             string: " · ",
             attributes: [.font: UIFont.systemFont(ofSize: 11), .foregroundColor: UIColor.quaternaryLabel]
         )
-        let reqWord = session.requestCount == 1 ? "request" : "requests"
-        let meta = NSMutableAttributedString(
-            string: "\(session.requestCount) \(reqWord)",
+                let meta = NSMutableAttributedString(
+            string: "\(session.requestCount) 个请求",
             attributes: [.font: monoFont, .foregroundColor: UIColor.secondaryLabel]
         )
         meta.append(dot)
@@ -636,7 +650,7 @@ private final class SessionTableViewCell: UITableViewCell {
         if session.errorCount > 0 {
             meta.append(dot)
             meta.append(NSAttributedString(
-                string: "\(session.errorCount) err",
+                string: "\(session.errorCount) 个错误",
                 attributes: [.font: monoFont, .foregroundColor: UIColor.systemRed]
             ))
         }

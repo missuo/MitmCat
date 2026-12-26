@@ -62,9 +62,9 @@ struct Capture: Codable, Identifiable, Hashable {
 
     var formattedDuration: String {
         if durationMs >= 1000 {
-            return String(format: "%.2f s", Double(durationMs) / 1000.0)
+            return String(format: "%.2f 秒", Double(durationMs) / 1000.0)
         }
-        return "\(durationMs) ms"
+        return "\(durationMs) 毫秒"
     }
 
     var formattedReqSize: String {
@@ -151,28 +151,28 @@ struct Capture: Codable, Identifiable, Hashable {
     var detailText: String {
         var lines: [String] = []
         lines.append("\(method) \(fullURL)")
-        lines.append("Status: \(statusLabel)")
-        lines.append("Time: \(time)")
-        lines.append("Duration: \(formattedDuration)")
-        lines.append("Request size: \(reqSize) bytes")
-        lines.append("Response size: \(respSize) bytes")
+        lines.append("状态: \(statusLabel)")
+        lines.append("时间: \(time)")
+        lines.append("耗时: \(formattedDuration)")
+        lines.append("请求大小: \(reqSize) 字节")
+        lines.append("响应大小: \(respSize) 字节")
         if let error, !error.isEmpty {
-            lines.append("Error: \(error)")
+            lines.append("错误: \(error)")
         }
         lines.append("")
-        lines.append("--- Request headers ---")
+        lines.append("--- 请求头 ---")
         lines.append(Self.formatHeaders(reqHeaders))
         if !reqPreview.isEmpty {
             lines.append("")
-            lines.append("--- Request body ---")
+            lines.append("--- 请求体 ---")
             lines.append(reqPreview)
         }
         lines.append("")
-        lines.append("--- Response headers ---")
+        lines.append("--- 响应头 ---")
         lines.append(Self.formatHeaders(respHeaders))
         if !respPreview.isEmpty {
             lines.append("")
-            lines.append("--- Response body ---")
+            lines.append("--- 响应体 ---")
             lines.append(respPreview)
         }
         return lines.joined(separator: "\n")

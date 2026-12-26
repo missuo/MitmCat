@@ -34,7 +34,7 @@ final class MainViewController: UIViewController {
             target: self,
             action: #selector(openLogs)
         )
-        logsItem.accessibilityLabel = "Logs"
+        logsItem.accessibilityLabel = "日志"
         navigationItem.leftBarButtonItem = logsItem
 
         let historyItem = UIBarButtonItem(
@@ -43,14 +43,15 @@ final class MainViewController: UIViewController {
             target: self,
             action: #selector(openHistory)
         )
-        historyItem.accessibilityLabel = "History and Favorites"
+        historyItem.accessibilityLabel = "历史与收藏"
         navigationItem.rightBarButtonItem = historyItem
 
         searchController.searchResultsUpdater = self
         searchController.obscuresBackgroundDuringPresentation = false
-        searchController.searchBar.placeholder = "Filter by host, path, method, or status"
+        searchController.searchBar.placeholder = "按域名、路径、方法或状态筛选"
         navigationItem.searchController = searchController
         navigationItem.hidesSearchBarWhenScrolling = false
+        navigationItem.preferredSearchBarPlacement = .stacked
         definesPresentationContext = true
 
         tableView.translatesAutoresizingMaskIntoConstraints = false
@@ -69,11 +70,18 @@ final class MainViewController: UIViewController {
         tableView.refreshControl = refreshControl
 
         view.addSubview(tableView)
+        let tableLeading = tableView.leadingAnchor.constraint(equalTo: view.leadingAnchor)
+        tableLeading.priority = UILayoutPriority(999)
+        let tableTrailing = tableView.trailingAnchor.constraint(equalTo: view.trailingAnchor)
+        tableTrailing.priority = UILayoutPriority(999)
         NSLayoutConstraint.activate([
             tableView.topAnchor.constraint(equalTo: view.topAnchor),
             tableView.bottomAnchor.constraint(equalTo: view.bottomAnchor),
-            tableView.leadingAnchor.constraint(equalTo: view.leadingAnchor),
-            tableView.trailingAnchor.constraint(equalTo: view.trailingAnchor),
+            tableLeading,
+            tableTrailing,
+            // iPad 横屏：内容列最宽 760pt 居中，避免行被拉得过宽
+            tableView.centerXAnchor.constraint(equalTo: view.centerXAnchor),
+            tableView.widthAnchor.constraint(lessThanOrEqualToConstant: 760),
         ])
 
         store.objectWillChange
@@ -133,11 +141,11 @@ final class MainViewController: UIViewController {
         }
         switch store.tunnel.status {
         case .connecting, .reasserting:
-            return "Connecting…"
+            return "连接中…"
         case .disconnecting:
-            return "Disconnecting…"
+            return "断开中…"
         default:
-            return "Stopped"
+            return "已停止"
         }
     }
 
@@ -181,7 +189,7 @@ extension MainViewController: UITableViewDataSource, UITableViewDelegate {
     func tableView(_ tableView: UITableView, titleForFooterInSection section: Int) -> String? {
         guard section == Section.capture.rawValue else { return nil }
         if !store.isEffectivelyConnected && store.captures.isEmpty {
-            return "Intercepts HTTP/HTTPS traffic from apps using the system proxy."
+            return "拦截使用系统代理的 App 的 HTTP/HTTPS 流量。"
         }
         return nil
     }
@@ -192,7 +200,7 @@ extension MainViewController: UITableViewDataSource, UITableViewDelegate {
 
         let container = UIView()
         let left = UILabel()
-        left.text = "TRAFFIC"
+        left.text = "流量"
         left.font = .preferredFont(forTextStyle: .footnote)
         left.textColor = .secondaryLabel
         left.translatesAutoresizingMaskIntoConstraints = false
@@ -202,7 +210,7 @@ extension MainViewController: UITableViewDataSource, UITableViewDelegate {
         right.textColor = .secondaryLabel
         right.translatesAutoresizingMaskIntoConstraints = false
         if store.isFiltered {
-            right.text = "\(store.filteredCaptures.count) of \(store.captures.count)"
+            right.text = "\(store.filteredCaptures.count) / \(store.captures.count)"
         } else if !store.captures.isEmpty {
             right.text = "\(store.captures.count) · \(Capture.formatBytes(store.totalBytes))"
         }
@@ -289,20 +297,20 @@ extension MainViewController: UITableViewDataSource, UITableViewDelegate {
                 let cell = tableView.dequeueReusableCell(withIdentifier: EmptyStateCell.reuseIdentifier, for: indexPath) as! EmptyStateCell
                 if store.isFiltered {
                     cell.configure(
-                        title: "No Matching Requests",
-                        message: "Try a different search query or clear your filters.",
+                        title: "没有匹配的请求",
+                        message: "换个关键词搜索，或清除筛选条件。",
                         showReset: true
                     )
                 } else if store.isEffectivelyConnected {
                     cell.configure(
-                        title: "Listening for Traffic",
-                        message: "Open Safari or another app to inspect HTTP and HTTPS requests.",
+                        title: "正在监听流量",
+                        message: "打开 Safari 或其他 App 查看 HTTP / HTTPS 请求。",
                         showReset: false
                     )
                 } else {
                     cell.configure(
-                        title: "No Captures Yet",
-                        message: "Enable Capture above to start inspecting requests.",
+                        title: "还没有捕获记录",
+                        message: "打开上方「捕获」开关开始监听请求。",
                         showReset: false
                     )
                 }
@@ -343,13 +351,13 @@ extension MainViewController: UITableViewDataSource, UITableViewDelegate {
 
         let capture = store.filteredCaptures[indexPath.row]
         let isFav = store.isFavorite(capture)
-        let action = UIContextualAction(style: .normal, title: isFav ? "Unfavorite" : "Favorite") { [weak self] _, _, completion in
+        let action = UIContextualAction(style: .normal, title: isFav ? "取消收藏" : "收藏") { [weak self] _, _, completion in
             guard let self else {
                 completion(false)
                 return
             }
             let added = self.store.toggleFavorite(capture)
-            self.toast.show(added ? "Added to Favorites" : "Removed from Favorites")
+            self.toast.show(added ? "已加入收藏" : "已取消收藏")
             completion(true)
         }
         action.image = UIImage(systemName: isFav ? "star.slash" : "star.fill")
@@ -374,28 +382,28 @@ extension MainViewController: UITableViewDataSource, UITableViewDelegate {
             guard let self else { return nil }
             let isFav = self.store.isFavorite(capture)
             let favAction = UIAction(
-                title: isFav ? "Remove from Favorites" : "Add to Favorites",
+                title: isFav ? "取消收藏" : "加入收藏",
                 image: UIImage(systemName: isFav ? "star.slash" : "star")
             ) { _ in
                 let added = self.store.toggleFavorite(capture)
-                self.toast.show(added ? "Added to Favorites" : "Removed from Favorites")
+                self.toast.show(added ? "已加入收藏" : "已取消收藏")
             }
 
             var copyActions: [UIAction] = [
-                UIAction(title: "Copy URL") { _ in
-                    self.toast.copy(capture.fullURL, label: "Copied URL")
+                UIAction(title: "复制 URL") { _ in
+                    self.toast.copy(capture.fullURL, label: "已复制 URL")
                 },
-                UIAction(title: "Copy as cURL") { _ in
-                    self.toast.copy(capture.cURLCommand, label: "Copied cURL")
+                UIAction(title: "复制为 cURL") { _ in
+                    self.toast.copy(capture.cURLCommand, label: "已复制 cURL")
                 },
             ]
             if !capture.respPreview.isEmpty {
-                copyActions.append(UIAction(title: "Copy Response Body") { _ in
-                    self.toast.copy(capture.respPreview, label: "Copied Response Body")
+                copyActions.append(UIAction(title: "复制响应体") { _ in
+                    self.toast.copy(capture.respPreview, label: "已复制响应体")
                 })
             }
 
-            let shareAction = UIAction(title: "Share Capture", image: UIImage(systemName: "square.and.arrow.up")) { _ in
+            let shareAction = UIAction(title: "分享记录", image: UIImage(systemName: "square.and.arrow.up")) { _ in
                 self.share(capture, sourceView: cell)
             }
 
@@ -424,7 +432,7 @@ private final class CaptureToggleCell: UITableViewCell {
         super.init(style: style, reuseIdentifier: reuseIdentifier)
         selectionStyle = .none
 
-        titleLabel.text = "Capture"
+        titleLabel.text = "捕获"
         titleLabel.font = .preferredFont(forTextStyle: .body)
         titleLabel.textColor = .label
 
@@ -495,7 +503,7 @@ private final class ErrorBannerCell: UITableViewCell {
         messageLabel.textColor = .systemRed
         messageLabel.numberOfLines = 0
 
-        dismissButton.setTitle("Dismiss", for: .normal)
+        dismissButton.setTitle("忽略", for: .normal)
         dismissButton.titleLabel?.font = .systemFont(ofSize: 13, weight: .medium)
         dismissButton.setTitleColor(.systemRed, for: .normal)
         dismissButton.setContentHuggingPriority(.required, for: .horizontal)

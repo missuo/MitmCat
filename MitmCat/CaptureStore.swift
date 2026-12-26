@@ -4,8 +4,8 @@ import NetworkExtension
 import UIKit
 
 enum CaptureFilter: String, CaseIterable, Identifiable {
-    case all = "All"
-    case errors = "Errors"
+    case all = "全部"
+    case errors = "错误"
     case json = "JSON"
     case https = "HTTPS"
     case get = "GET"
@@ -301,24 +301,24 @@ final class CaptureStore: ObservableObject {
 
     var combinedLogText: String {
         var sections: [String] = []
-        let appBundleID = Bundle.main.bundleIdentifier ?? "unknown"
+        let appBundleID = Bundle.main.bundleIdentifier ?? "未知"
         let header = [
-            "App: \(appBundleID)",
-            "Extension: \(TunnelManager.providerBundleIdentifier)",
-            "Status: \(tunnel.statusText)",
-            "Channel: \(tunnel.activeTransportDescription)",
+            "应用: \(appBundleID)",
+            "扩展: \(TunnelManager.providerBundleIdentifier)",
+            "状态: \(tunnel.statusText)",
+            "通道: \(tunnel.activeTransportDescription)",
         ].joined(separator: "\n")
-        sections.append("=== Diagnostics ===\n\(header)")
+        sections.append("=== 诊断信息 ===\n\(header)")
 
         if !tunnel.diagnosticLogs.isEmpty {
-            sections.append("=== Tunnel Events ===\n\(tunnel.diagnosticLogs.joined(separator: "\n"))")
+            sections.append("=== 隧道事件 ===\n\(tunnel.diagnosticLogs.joined(separator: "\n"))")
         }
 
         let trimmedProxy = proxyLog.trimmingCharacters(in: .whitespacesAndNewlines)
         if !trimmedProxy.isEmpty {
-            sections.append("=== Proxy Logs ===\n\(trimmedProxy)")
+            sections.append("=== 代理日志 ===\n\(trimmedProxy)")
         } else if tunnel.status == .connected {
-            sections.append("=== Proxy Logs ===\n(No proxy log entries yet)")
+            sections.append("=== 代理日志 ===\n(暂无代理日志)")
         }
         return sections.joined(separator: "\n\n")
     }

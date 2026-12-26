@@ -30,16 +30,16 @@ struct CaptureSession: Codable, Identifiable, Hashable {
         guard let endedAt else { return nil }
         let seconds = max(0, Int(endedAt.timeIntervalSince(startedAt)))
         if seconds < 60 {
-            return "\(seconds)s"
+            return "\(seconds) 秒"
         }
         let minutes = seconds / 60
         let remainSec = seconds % 60
         if minutes < 60 {
-            return remainSec > 0 ? "\(minutes)m \(remainSec)s" : "\(minutes)m"
+            return remainSec > 0 ? "\(minutes) 分 \(remainSec) 秒" : "\(minutes) 分"
         }
         let hours = minutes / 60
         let remainMin = minutes % 60
-        return remainMin > 0 ? "\(hours)h \(remainMin)m" : "\(hours)h"
+        return remainMin > 0 ? "\(hours) 小时 \(remainMin) 分" : "\(hours) 小时"
     }
 
     private static let fullDateTimeFormatter: DateFormatter = {

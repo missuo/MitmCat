@@ -56,9 +56,9 @@ final class TunnelManager: ObservableObject {
 
     var activeTransportDescription: String {
         if preferLoopbackControl {
-            return "loopback (127.0.0.1:\(Self.proxyPort))"
+            return "环回 (127.0.0.1:\(Self.proxyPort))"
         }
-        return "provider IPC"
+        return "扩展 IPC"
     }
 
     func clearDiagnostics() {
@@ -89,7 +89,7 @@ final class TunnelManager: ObservableObject {
                     let previous = self.status
                     self.status = connection.status
                     if previous != connection.status {
-                        self.appendDiagnostic("VPN status: \(self.statusText) (\(connection.status.rawValue))")
+                        self.appendDiagnostic("VPN 状态: \(self.statusText) (\(connection.status.rawValue))")
                     }
                     if connection.status == .disconnected || connection.status == .invalid {
                         self.preferLoopbackControl = false
@@ -129,13 +129,13 @@ final class TunnelManager: ObservableObject {
 
     var statusText: String {
         switch status {
-        case .connected: return "Capture Active"
-        case .connecting: return "Connecting…"
-        case .disconnecting: return "Disconnecting…"
-        case .reasserting: return "Reconnecting…"
-        case .disconnected: return "Disconnected"
-        case .invalid: return "Ready to Capture"
-        @unknown default: return "Unknown"
+        case .connected: return "捕获中"
+        case .connecting: return "连接中…"
+        case .disconnecting: return "断开中…"
+        case .reasserting: return "重连中…"
+        case .disconnected: return "已断开"
+        case .invalid: return "准备就绪"
+        @unknown default: return "未知"
         }
     }
 
@@ -158,20 +158,20 @@ final class TunnelManager: ObservableObject {
                 {
                     self.controlToken = savedToken
                 }
-                appendDiagnostic("Loaded VPN profile (\(Self.providerBundleIdentifier)), status=\(statusText)")
+                appendDiagnostic("已加载 VPN 配置 (\(Self.providerBundleIdentifier)), 状态=\(statusText)")
             } else {
-                appendDiagnostic("No saved VPN profile for \(Self.providerBundleIdentifier)")
+                appendDiagnostic("没有已保存的 VPN 配置 (\(Self.providerBundleIdentifier))")
             }
             self.lastError = nil
         } catch {
             self.lastError = error.localizedDescription
-            appendDiagnostic("loadAllFromPreferences failed: \(describeError(error))")
+            appendDiagnostic("loadAllFromPreferences 失败: \(describeError(error))")
         }
     }
 
     func connect() async {
         do {
-            appendDiagnostic("Starting tunnel (\(Self.providerBundleIdentifier))…")
+            appendDiagnostic("正在启动隧道 (\(Self.providerBundleIdentifier))…")
             let manager = try await loadOrCreateManager()
             let token = Self.generateControlToken()
             let proto = NETunnelProviderProtocol()
@@ -193,18 +193,18 @@ final class TunnelManager: ObservableObject {
             try manager.connection.startVPNTunnel(options: [
                 "mitmcat_token": token as NSString,
             ])
-            appendDiagnostic("startVPNTunnel requested")
+            appendDiagnostic("已请求 startVPNTunnel")
             lastError = nil
         } catch {
             lastError = error.localizedDescription
-            appendDiagnostic("connect failed: \(describeError(error))")
+            appendDiagnostic("连接失败: \(describeError(error))")
         }
     }
 
     func disconnect() {
         preferLoopbackControl = false
         loggedTransport = nil
-        appendDiagnostic("Stopping tunnel…")
+        appendDiagnostic("正在停止隧道…")
         manager?.connection.stopVPNTunnel()
     }
 
@@ -216,7 +216,7 @@ final class TunnelManager: ObservableObject {
         if let ipcData = await sendProviderIPC(message) {
             if loggedTransport != "ipc" {
                 loggedTransport = "ipc"
-                appendDiagnostic("Extension channel: provider IPC")
+                appendDiagnostic("扩展通道: 扩展 IPC")
             }
             return ipcData
         }
@@ -225,7 +225,7 @@ final class TunnelManager: ObservableObject {
             preferLoopbackControl = true
             if loggedTransport != "loopback" {
                 loggedTransport = "loopback"
-                appendDiagnostic("Provider IPC returned nil; switched to loopback 127.0.0.1:\(Self.proxyPort)")
+                appendDiagnostic("扩展 IPC 返回空，已切换为环回 127.0.0.1:\(Self.proxyPort)")
             }
             return data
         }
