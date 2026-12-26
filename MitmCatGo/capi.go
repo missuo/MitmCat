@@ -45,10 +45,10 @@ func mitmcat_start(port C.int, logPath *C.char) C.int {
 		return -1
 	}
 	if err := startMitm(int(port)); err != nil {
-		logf("start failed: %v", err)
+		logf("启动失败: %v", err)
 		return -1
 	}
-	logf("proxy started on 127.0.0.1:%d", int(port))
+	logf("代理已启动 127.0.0.1:%d", int(port))
 	return 0
 }
 
@@ -57,7 +57,7 @@ func mitmcat_stop() {
 	cAPIMu.Lock()
 	defer cAPIMu.Unlock()
 	stopMitm()
-	logf("proxy stopped")
+	logf("代理已停止")
 }
 
 //export mitmcat_captures_json

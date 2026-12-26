@@ -167,7 +167,7 @@ func (c *chainCache) get(host, port string) ([][]byte, error) {
 	c.mu.Unlock()
 
 	if err == nil {
-		logf("fetched %d certificate(s) for %s:%s", len(chain), host, port)
+		logf("已获取 %d 张证书 %s:%s", len(chain), host, port)
 	}
 	return chain, err
 }
@@ -325,13 +325,13 @@ func (c *mitmTrackConn) Read(p []byte) (int, error) {
 			c.proxy.markMITMWorked(c.host, c.port)
 		} else if err != nil && errors.Is(err, syscall.ECONNRESET) && time.Since(c.handshakeAt) < 2*time.Second {
 			if c.proxy.recordTLSRejection(c.host, c.port, true) {
-				logf("%s rejected MITM after TLS handshake (connection reset); auto-bypassing host", c.host)
+				logf("%s 在 TLS 握手后拒绝 MITM（连接被重置），自动直通该主机", c.host)
 				captures.add(Capture{
 					Time:        time.Now().UTC().Format(time.RFC3339Nano),
 					Method:      "TLS",
 					Scheme:      "https",
 					Host:        c.host,
-					Path:        "(auto-passthrough)",
+					Path:        "(自动直通)",
 					Status:      0,
 					ReqHeaders:  map[string][]string{},
 					RespHeaders: map[string][]string{},
@@ -607,7 +607,7 @@ func (p *proxy) handleConnect(conn net.Conn, br *bufio.Reader, host, port string
 		return
 	}
 	if _, err := p.chains.get(host, port); err != nil {
-		logf("chain fetch failed for %s:%s: %v (falling back to tunnel)", host, port, err)
+		logf("获取证书链失败 %s:%s: %v（回退为隧道直通）", host, port, err)
 		p.tunnel(conn, br, host, port)
 		return
 	}
@@ -632,7 +632,7 @@ func (p *proxy) tunnel(conn net.Conn, br *bufio.Reader, host, port string) {
 	start := time.Now()
 	upstream, err := net.DialTimeout("tcp", net.JoinHostPort(host, port), 10*time.Second)
 	if err != nil {
-		logf("dial %s:%s: %v", host, port, err)
+		logf("拨号 %s:%s: %v", host, port, err)
 		_, _ = io.WriteString(conn, "HTTP/1.1 502 Bad Gateway\r\nConnection: close\r\n\r\n")
 		_ = conn.Close()
 		return
@@ -699,20 +699,20 @@ func (p *proxy) mitmConn(raw net.Conn, connectHost, connectPort string) {
 		hard := isHardTLSRejection(err)
 		newlyBypassed := p.recordTLSRejection(connectHost, connectPort, hard)
 		if newlyBypassed {
-			logf("TLS handshake failed (%s): %v; auto-bypassing host", connectHost, err)
+			logf("TLS 握手失败 (%s): %v，自动直通该主机", connectHost, err)
 			captures.add(Capture{
 				Time:        time.Now().UTC().Format(time.RFC3339Nano),
 				Method:      "TLS",
 				Scheme:      "https",
 				Host:        connectHost,
-				Path:        "(auto-passthrough)",
+				Path:        "(自动直通)",
 				Status:      0,
 				ReqHeaders:  map[string][]string{},
 				RespHeaders: map[string][]string{},
 				Error:       err.Error() + " (switched host to passthrough)",
 			})
 		} else {
-			logf("TLS handshake failed (%s): %v", connectHost, err)
+			logf("TLS 握手失败 (%s): %v", connectHost, err)
 		}
 		_ = raw.Close()
 		return
@@ -887,7 +887,7 @@ func (p *proxy) serveHTTP(w http.ResponseWriter, r *http.Request) {
 		if r.ContentLength > 0 && r.ContentLength <= maxBufferedReqBody {
 			buf, readErr := io.ReadAll(io.LimitReader(r.Body, maxBufferedReqBody+1))
 			if readErr != nil {
-				logf("read request body %s %s%s: %v", r.Method, host, r.URL.RequestURI(), readErr)
+				logf("读取请求体 %s %s%s: %v", r.Method, host, r.URL.RequestURI(), readErr)
 				http.Error(w, "mitmcat: read request body: "+readErr.Error(), http.StatusBadRequest)
 				return
 			}
@@ -913,7 +913,7 @@ func (p *proxy) serveHTTP(w http.ResponseWriter, r *http.Request) {
 
 	outReq, err := http.NewRequestWithContext(r.Context(), r.Method, outURL.String(), outBody)
 	if err != nil {
-		logf("build request %s %s%s: %v", r.Method, host, r.URL.RequestURI(), err)
+		logf("构造请求 %s %s%s: %v", r.Method, host, r.URL.RequestURI(), err)
 		http.Error(w, "mitmcat: invalid request: "+err.Error(), http.StatusBadRequest)
 		return
 	}
@@ -928,7 +928,7 @@ func (p *proxy) serveHTTP(w http.ResponseWriter, r *http.Request) {
 
 	resp, err := p.client.Transport.RoundTrip(outReq)
 	if err != nil {
-		logf("upstream %s %s%s: %v", r.Method, host, r.URL.RequestURI(), err)
+		logf("请求上游 %s %s%s: %v", r.Method, host, r.URL.RequestURI(), err)
 		captures.add(Capture{
 			Time:        time.Now().UTC().Format(time.RFC3339Nano),
 			Method:      r.Method,
@@ -983,7 +983,7 @@ func (p *proxy) serveHTTP(w http.ResponseWriter, r *http.Request) {
 	}
 	if copyErr != nil {
 		c.Error = copyErr.Error()
-		logf("body copy %s %s%s: %v", r.Method, host, r.URL.RequestURI(), copyErr)
+		logf("复制响应体 %s %s%s: %v", r.Method, host, r.URL.RequestURI(), copyErr)
 	}
 	captures.add(c)
 	logf("%s %s %s%s -> %d (%dms, req=%dB, resp=%dB)",

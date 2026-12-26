@@ -23,11 +23,11 @@ final class ProxyLogViewController: UIViewController {
 
     override func viewDidLoad() {
         super.viewDidLoad()
-        title = "Logs"
+        title = "日志"
         view.backgroundColor = .systemGroupedBackground
 
         navigationItem.leftBarButtonItem = UIBarButtonItem(
-            title: "Done",
+            title: "完成",
             style: .done,
             target: self,
             action: #selector(dismissSelf)
@@ -99,14 +99,14 @@ final class ProxyLogViewController: UIViewController {
 
         var items: [UIBarButtonItem] = []
         if !trimmed.isEmpty {
-            let clearItem = UIBarButtonItem(title: "Clear", style: .plain, target: self, action: #selector(clearLogs))
+            let clearItem = UIBarButtonItem(title: "清空", style: .plain, target: self, action: #selector(clearLogs))
             clearItem.tintColor = .systemRed
-            let copyItem = UIBarButtonItem(title: "Copy", style: .plain, target: self, action: #selector(copyLogs))
+            let copyItem = UIBarButtonItem(title: "复制", style: .plain, target: self, action: #selector(copyLogs))
             items.append(clearItem)
             items.append(copyItem)
         }
         if store.isEffectivelyConnected {
-            let refreshItem = UIBarButtonItem(title: "Refresh", style: .plain, target: self, action: #selector(refreshLogs))
+            let refreshItem = UIBarButtonItem(title: "刷新", style: .plain, target: self, action: #selector(refreshLogs))
             items.append(refreshItem)
         }
         navigationItem.rightBarButtonItems = items
@@ -119,8 +119,8 @@ final class ProxyLogViewController: UIViewController {
             spinner.stopAnimating()
             textView.isHidden = true
             emptyStack.isHidden = false
-            emptyTitleLabel.text = "No Logs Yet"
-            emptyMessageLabel.text = "Tunnel diagnostics and proxy logs will appear here."
+            emptyTitleLabel.text = "暂无日志"
+            emptyMessageLabel.text = "隧道诊断与代理日志会显示在这里。"
         } else {
             spinner.stopAnimating()
             textView.isHidden = false
@@ -150,7 +150,7 @@ final class ProxyLogViewController: UIViewController {
     }
 
     @objc private func copyLogs() {
-        toast.copy(store.combinedLogText, label: "Copied Logs")
+        toast.copy(store.combinedLogText, label: "已复制日志")
     }
 
     @objc private func clearLogs() {
