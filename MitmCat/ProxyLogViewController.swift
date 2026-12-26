@@ -65,9 +65,9 @@ final class ProxyLogViewController: UIViewController {
         view.addSubview(spinner)
 
         let textLeading = textView.leadingAnchor.constraint(equalTo: view.leadingAnchor)
-        textLeading.priority = .defaultHigh
+        textLeading.priority = UILayoutPriority(999)
         let textTrailing = textView.trailingAnchor.constraint(equalTo: view.trailingAnchor)
-        textTrailing.priority = .defaultHigh
+        textTrailing.priority = UILayoutPriority(999)
         NSLayoutConstraint.activate([
             textView.topAnchor.constraint(equalTo: view.safeAreaLayoutGuide.topAnchor),
             textView.bottomAnchor.constraint(equalTo: view.bottomAnchor),

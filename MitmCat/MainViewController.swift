@@ -71,9 +71,9 @@ final class MainViewController: UIViewController {
 
         view.addSubview(tableView)
         let tableLeading = tableView.leadingAnchor.constraint(equalTo: view.leadingAnchor)
-        tableLeading.priority = .defaultHigh
+        tableLeading.priority = UILayoutPriority(999)
         let tableTrailing = tableView.trailingAnchor.constraint(equalTo: view.trailingAnchor)
-        tableTrailing.priority = .defaultHigh
+        tableTrailing.priority = UILayoutPriority(999)
         NSLayoutConstraint.activate([
             tableView.topAnchor.constraint(equalTo: view.topAnchor),
             tableView.bottomAnchor.constraint(equalTo: view.bottomAnchor),

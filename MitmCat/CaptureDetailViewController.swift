@@ -157,9 +157,9 @@ final class CaptureDetailViewController: UIViewController {
         }
 
         let contentLeading = contentStack.leadingAnchor.constraint(equalTo: scrollView.frameLayoutGuide.leadingAnchor, constant: 16)
-        contentLeading.priority = .defaultHigh
+        contentLeading.priority = UILayoutPriority(999)
         let contentTrailing = contentStack.trailingAnchor.constraint(equalTo: scrollView.frameLayoutGuide.trailingAnchor, constant: -16)
-        contentTrailing.priority = .defaultHigh
+        contentTrailing.priority = UILayoutPriority(999)
         NSLayoutConstraint.activate([
             scrollView.topAnchor.constraint(equalTo: view.topAnchor),
             scrollView.bottomAnchor.constraint(equalTo: view.bottomAnchor),
