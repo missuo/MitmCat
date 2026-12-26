@@ -55,11 +55,18 @@ final class HistoryViewController: UIViewController {
         tableView.register(EmptyStateCell.self, forCellReuseIdentifier: EmptyStateCell.reuseIdentifier)
 
         view.addSubview(tableView)
+        let tableLeading = tableView.leadingAnchor.constraint(equalTo: view.leadingAnchor)
+        tableLeading.priority = .defaultHigh
+        let tableTrailing = tableView.trailingAnchor.constraint(equalTo: view.trailingAnchor)
+        tableTrailing.priority = .defaultHigh
         NSLayoutConstraint.activate([
             tableView.topAnchor.constraint(equalTo: view.topAnchor),
             tableView.bottomAnchor.constraint(equalTo: view.bottomAnchor),
-            tableView.leadingAnchor.constraint(equalTo: view.leadingAnchor),
-            tableView.trailingAnchor.constraint(equalTo: view.trailingAnchor),
+            tableLeading,
+            tableTrailing,
+            // iPad 横屏：内容列最宽 760pt 居中
+            tableView.centerXAnchor.constraint(equalTo: view.centerXAnchor),
+            tableView.widthAnchor.constraint(lessThanOrEqualToConstant: 760),
         ])
 
         store.objectWillChange
@@ -334,6 +341,7 @@ final class SessionDetailViewController: UIViewController {
         searchController.obscuresBackgroundDuringPresentation = false
         searchController.searchBar.placeholder = "筛选会话中的请求"
         navigationItem.searchController = searchController
+        navigationItem.preferredSearchBarPlacement = .stacked
         definesPresentationContext = true
 
         tableView.translatesAutoresizingMaskIntoConstraints = false
@@ -346,11 +354,18 @@ final class SessionDetailViewController: UIViewController {
         tableView.register(EmptyStateCell.self, forCellReuseIdentifier: EmptyStateCell.reuseIdentifier)
 
         view.addSubview(tableView)
+        let tableLeading = tableView.leadingAnchor.constraint(equalTo: view.leadingAnchor)
+        tableLeading.priority = .defaultHigh
+        let tableTrailing = tableView.trailingAnchor.constraint(equalTo: view.trailingAnchor)
+        tableTrailing.priority = .defaultHigh
         NSLayoutConstraint.activate([
             tableView.topAnchor.constraint(equalTo: view.topAnchor),
             tableView.bottomAnchor.constraint(equalTo: view.bottomAnchor),
-            tableView.leadingAnchor.constraint(equalTo: view.leadingAnchor),
-            tableView.trailingAnchor.constraint(equalTo: view.trailingAnchor),
+            tableLeading,
+            tableTrailing,
+            // iPad 横屏：内容列最宽 760pt 居中
+            tableView.centerXAnchor.constraint(equalTo: view.centerXAnchor),
+            tableView.widthAnchor.constraint(lessThanOrEqualToConstant: 760),
         ])
 
         store.objectWillChange

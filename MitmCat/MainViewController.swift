@@ -51,6 +51,7 @@ final class MainViewController: UIViewController {
         searchController.searchBar.placeholder = "按域名、路径、方法或状态筛选"
         navigationItem.searchController = searchController
         navigationItem.hidesSearchBarWhenScrolling = false
+        navigationItem.preferredSearchBarPlacement = .stacked
         definesPresentationContext = true
 
         tableView.translatesAutoresizingMaskIntoConstraints = false
@@ -69,11 +70,18 @@ final class MainViewController: UIViewController {
         tableView.refreshControl = refreshControl
 
         view.addSubview(tableView)
+        let tableLeading = tableView.leadingAnchor.constraint(equalTo: view.leadingAnchor)
+        tableLeading.priority = .defaultHigh
+        let tableTrailing = tableView.trailingAnchor.constraint(equalTo: view.trailingAnchor)
+        tableTrailing.priority = .defaultHigh
         NSLayoutConstraint.activate([
             tableView.topAnchor.constraint(equalTo: view.topAnchor),
             tableView.bottomAnchor.constraint(equalTo: view.bottomAnchor),
-            tableView.leadingAnchor.constraint(equalTo: view.leadingAnchor),
-            tableView.trailingAnchor.constraint(equalTo: view.trailingAnchor),
+            tableLeading,
+            tableTrailing,
+            // iPad 横屏：内容列最宽 760pt 居中，避免行被拉得过宽
+            tableView.centerXAnchor.constraint(equalTo: view.centerXAnchor),
+            tableView.widthAnchor.constraint(lessThanOrEqualToConstant: 760),
         ])
 
         store.objectWillChange

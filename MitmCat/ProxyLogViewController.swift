@@ -64,11 +64,18 @@ final class ProxyLogViewController: UIViewController {
         view.addSubview(emptyStack)
         view.addSubview(spinner)
 
+        let textLeading = textView.leadingAnchor.constraint(equalTo: view.leadingAnchor)
+        textLeading.priority = .defaultHigh
+        let textTrailing = textView.trailingAnchor.constraint(equalTo: view.trailingAnchor)
+        textTrailing.priority = .defaultHigh
         NSLayoutConstraint.activate([
             textView.topAnchor.constraint(equalTo: view.safeAreaLayoutGuide.topAnchor),
             textView.bottomAnchor.constraint(equalTo: view.bottomAnchor),
-            textView.leadingAnchor.constraint(equalTo: view.leadingAnchor),
-            textView.trailingAnchor.constraint(equalTo: view.trailingAnchor),
+            textLeading,
+            textTrailing,
+            // iPad 横屏：日志列最宽 760pt 居中
+            textView.centerXAnchor.constraint(equalTo: view.centerXAnchor),
+            textView.widthAnchor.constraint(lessThanOrEqualToConstant: 760),
 
             emptyStack.centerXAnchor.constraint(equalTo: view.centerXAnchor),
             emptyStack.centerYAnchor.constraint(equalTo: view.centerYAnchor),
